@@ -8,23 +8,20 @@ cask "paddock" do
   homepage "https://github.com/juliangodfreybird-rgb/Paddock"
 
   depends_on arch: :arm64
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "Paddock.app"
 
   # Wine runs Intel code, so Paddock needs Rosetta 2.
-  preflight do
-    unless system("/usr/bin/arch", "-x86_64", "/usr/bin/true", out: File::NULL, err: File::NULL)
-      system_command "/usr/sbin/softwareupdate",
-                     args: ["--install-rosetta", "--agree-to-license"],
-                     sudo: true
+  preflight_steps do
+    unless_path_exists "/Library/Apple/usr/libexec/oah/libRosettaRuntime" do
+      run "/usr/sbin/softwareupdate", args: ["--install-rosetta", "--agree-to-license"], sudo: true
     end
   end
 
   # Paddock isn't notarized by Apple, so clear the download flag that would make macOS block it.
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/Paddock.app"]
+  postflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Paddock.app"]
   end
 
   zap trash: [
